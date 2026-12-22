@@ -41,13 +41,22 @@ private val GUION = """
   s = s || document.scrollingElement;
   if (!st.arriba) { s.scrollTop = 0; st.arriba = true; return salida(false); }
   var lote = [];
+  function limpio(n){
+    var x = n.cloneNode(true);
+    x.querySelectorAll('.sr-only, time, button').forEach(function(y){ y.remove(); });
+    x.querySelectorAll('*').forEach(function(y){
+      var t = y.textContent.trim();
+      if (t.length < 60 && /[0-9]:[0-9][0-9] ?[ap][.] ?m[.]/.test(t) && /^(hoy|ayer|[0-9]{1,2} [a-z]{3})/i.test(t)) y.remove();
+    });
+    return x.innerHTML;
+  }
   Array.prototype.forEach.call(c.children, function(e){
     var texto = e.textContent.trim();
     if (!texto) return;
     var m = e.matches('[data-testid="user-message"]') ? e : e.querySelector('[data-testid="user-message"]');
     var yo = !!m;
     lote.push({k: (yo ? 'u' : 'c') + texto.slice(0, 120),
-      h: '<div><h3>' + (yo ? 'Tú' : 'Claude') + '</h3>' + (yo ? m : e).innerHTML + '</div>'});
+      h: '<div><h3>' + (yo ? 'Tú' : 'Claude') + '</h3>' + limpio(yo ? m : e) + '</div>'});
   });
   var a = st.t;
   function igual(i, j, k){ for (var x = 0; x < k; x++) if (a[i + x].k !== lote[j + x].k) return false; return true; }

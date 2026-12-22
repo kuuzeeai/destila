@@ -22,10 +22,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -64,7 +62,14 @@ fun Tema(contenido: @Composable () -> Unit) {
         oscuro -> darkColorScheme()
         else -> lightColorScheme()
     }
-    MaterialExpressiveTheme(colorScheme = colores, motionScheme = MotionScheme.expressive(), content = contenido)
+    val fondo = if (oscuro) Color(0xFF1E3A5F) else Color(0xFFD6E8FF)
+    val letra = if (oscuro) Color(0xFFD6E8FF) else Color(0xFF0B2545)
+    val azul = colores.copy(
+        primary = if (oscuro) Color(0xFFA8CBFF) else Color(0xFF2F6FB5),
+        primaryContainer = fondo, onPrimaryContainer = letra,
+        secondaryContainer = fondo, onSecondaryContainer = letra,
+    )
+    MaterialExpressiveTheme(colorScheme = azul, motionScheme = MotionScheme.expressive(), content = contenido)
 }
 
 @Composable
@@ -82,9 +87,9 @@ fun Pantalla(modelo: Modelo) {
             label = "estado",
         ) { e ->
             when (e) {
-                Estado.Inicio -> Aviso(Icons.Rounded.WaterDrop, "Comparte un PDF, HTML o enlace de Claude", "Elegir archivo", abrir)
+                Estado.Inicio -> Aviso(Fino.Gota, "Comparte un PDF, HTML o enlace de Claude", "Elegir archivo", abrir)
                 Estado.Cargando -> Box(Modifier.fillMaxSize(), Alignment.Center) { ContainedLoadingIndicator(Modifier.size(96.dp)) }
-                is Estado.Error -> Aviso(Icons.Rounded.ErrorOutline, e.mensaje, "Probar otro", abrir)
+                is Estado.Error -> Aviso(Fino.Error, e.mensaje, "Probar otro", abrir)
                 is Estado.Listo -> Resultado(e, abrir)
                 is Estado.Web -> Enlace(e.url, modelo::pagina)
             }
@@ -101,13 +106,16 @@ private fun Aviso(icono: ImageVector, mensaje: String, boton: String, accion: ()
         Spacer(Modifier.height(24.dp))
         Text(mensaje, style = MaterialTheme.typography.titleLargeEmphasized, textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
-        Boton(Icons.Rounded.UploadFile, boton, accion)
+        Boton(Fino.Archivo, boton, accion)
     }
 }
 
 @Composable
 private fun Boton(icono: ImageVector, texto: String, accion: () -> Unit) {
-    Button(onClick = accion, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+    Button(onClick = accion, shapes = ButtonDefaults.shapes(),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Icon(icono, null)
         Spacer(Modifier.width(8.dp))
         Text(texto, style = MaterialTheme.typography.titleMedium)
@@ -148,22 +156,23 @@ private fun Resultado(r: Estado.Listo, otro: () -> Unit) {
             colors = CardDefaults.cardColors(
                 containerColor = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.surfaceContainer else Color.White,
                 contentColor = MaterialTheme.colorScheme.onSurface)) {
-            Text(r.texto.take(6000), Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
-                style = MaterialTheme.typography.bodyMedium)
+            LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(r.texto.split("\n\n")) { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            }
         }
-        Boton(Icons.Rounded.Share, "Compartir", ::compartir)
+        Boton(Fino.Compartir, "Compartir", ::compartir)
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.SpaceEvenly) {
             FilledTonalIconButton(onClick = {
                 runCatching {
                     c.getSystemService(android.content.ClipboardManager::class.java)
                         .setPrimaryClip(ClipData.newPlainText(nombre, r.texto))
                 }.onFailure { Toast.makeText(c, "Muy largo para copiar", Toast.LENGTH_SHORT).show() }
-            }, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Rounded.ContentCopy, "Copiar") }
+            }, shapes = IconButtonDefaults.shapes()) { Icon(Fino.Copiar, "Copiar") }
             FilledTonalIconButton(onClick = { guardar.launch(nombre) }, shapes = IconButtonDefaults.shapes()) {
-                Icon(Icons.Rounded.SaveAlt, "Guardar")
+                Icon(Fino.Guardar, "Guardar")
             }
             FilledTonalIconButton(onClick = otro, shapes = IconButtonDefaults.shapes()) {
-                Icon(Icons.Rounded.UploadFile, "Otro archivo")
+                Icon(Fino.Archivo, "Otro archivo")
             }
         }
     }
