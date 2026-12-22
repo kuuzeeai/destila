@@ -33,6 +33,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
 
     fun recibir(intent: Intent) {
         if (intent.action != Intent.ACTION_SEND) return
+        getApplication<Application>().getSystemService(android.app.NotificationManager::class.java).cancel(1)
         val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
         if (uri != null) abrir(uri)
         else intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.let { t ->

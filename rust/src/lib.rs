@@ -4,6 +4,14 @@ use jni::objects::{JByteArray, JClass};
 use jni::sys::jstring;
 use jni::JNIEnv;
 
+fn herramienta(l: &str) -> bool {
+    let l = l.trim_start();
+    if l.starts_with("Set up for this session") || l.starts_with("Termux: ") { return true; }
+    let verbo = ["Se usaron ", "Se usó ", "Se ejecutaron ", "Se ejecutó ", "Se cargaron ", "Se cargó ", "Ejecutó ", "Leyó ", "Usó "];
+    let cosa = ["herramienta", "comando", "memoria"];
+    l.chars().count() < 120 && verbo.iter().any(|v| l.starts_with(v)) && cosa.iter().any(|c| l.contains(c))
+}
+
 fn limpiar(t: &str) -> String {
     let mut out = String::with_capacity(t.len());
     let (mut vacias, mut codigo) = (0, false);
@@ -20,7 +28,7 @@ fn limpiar(t: &str) -> String {
         let mut l = l;
         if !codigo {
             // Líneas de proceso y marcas de título: solo gastan tokens.
-            if l.starts_with("Usó ") && l.chars().count() < 40 { continue; }
+            if herramienta(l) { continue; }
             let sin = l.trim_start_matches('#');
             if sin.len() < l.len() && sin.starts_with(' ') { l = sin.trim_start(); }
         }
