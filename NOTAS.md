@@ -11,3 +11,4 @@ App Android: recibe PDF/HTML por Compartir y lo pasa a .md (menos tokens).
 - 22 dic: enlace quita líneas de herramientas (eso causaba respuesta duplicada). Sin probar.
 - 22 dic: probado con un enlace: mensajes completos, sin duplicados ni líneas de herramientas. Pendiente opcional: marcar adjuntos (fotos/videos).
 - 22 dic: impresora "Destila" (Impresora.kt, PrintService) para Imprimir desde Claude; filtro de herramientas también en PDF. Sin probar. PDF no marca Tú/Claude.
+- 22 dic: impresora probada, sale completa. Enlace repetía una respuesta por la línea "Memoria actualizada…" (filtro agregado, sin probar).

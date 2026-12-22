@@ -45,7 +45,7 @@ private val GUION = """
       var t = y.textContent.trim();
       if (t.length < 60 && /[0-9]:[0-9][0-9] ?[ap][.] ?m[.]/.test(t) && /^(hoy|ayer|[0-9]{1,2} [a-z]{3})/i.test(t)) y.remove();
     });
-    var proceso = /^(((Se (usaron|usó|ejecutaron|ejecutó|cargaron))|Ejecutó|Leyó|Usó) .*(herramienta|comando|archivo|memoria|página)|Se buscó en la web|Set up for this session|Termux: |La respuesta de Claude fue interrumpida)/;
+    var proceso = /^(((Se (usaron|usó|ejecutaron|ejecutó|cargaron))|Ejecutó|Leyó|Usó) .*(herramienta|comando|archivo|memoria|página)|Memoria (actualizada|guardada)|Se buscó en la web|Set up for this session|Termux: |La respuesta de Claude fue interrumpida)/;
     Array.prototype.forEach.call(x.querySelectorAll('*'), function(y){
       var t = y.textContent.trim();
       if (t.length < 200 && proceso.test(t) && !y.closest('li, pre') && (t.slice(-1) !== '.' || t.indexOf('La respuesta') === 0)) y.remove();

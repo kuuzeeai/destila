@@ -6,7 +6,7 @@ use jni::JNIEnv;
 
 fn herramienta(l: &str) -> bool {
     let l = l.trim_start();
-    if l.starts_with("Set up for this session") || l.starts_with("Termux: ") { return true; }
+    if l.starts_with("Set up for this session") || l.starts_with("Termux: ") || l.starts_with("Memoria actualizada, ") { return true; }
     let verbo = ["Se usaron ", "Se usó ", "Se ejecutaron ", "Se ejecutó ", "Se cargaron ", "Se cargó ", "Ejecutó ", "Leyó ", "Usó "];
     let cosa = ["herramienta", "comando", "memoria"];
     l.chars().count() < 120 && verbo.iter().any(|v| l.starts_with(v)) && cosa.iter().any(|c| l.contains(c))
