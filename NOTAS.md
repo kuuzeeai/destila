@@ -14,3 +14,4 @@ App Android: recibe PDF/HTML por Compartir y lo pasa a .md (menos tokens).
 - 22 dic: impresora probada, sale completa. Enlace repetía una respuesta por la línea "Memoria actualizada…" (filtro agregado, sin probar).
 - 22 dic: rust/src/pdf.rs une renglones, junta letras separadas y marca Tú/Claude. Sin compilar ni probar.
 - 22 dic: PDF probado bien (Tú/Claude, renglones, letras). Enlace perdía la última respuesta ("Mensaje contraído"): ahora toca "Mostrar más" antes de copiar. Sin probar.
+- 22 dic: probado, enlace ya trae la última respuesta; PDF y enlace salen completos. No marca nombres de adjuntos en el enlace.
