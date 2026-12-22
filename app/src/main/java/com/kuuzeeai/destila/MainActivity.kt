@@ -4,7 +4,6 @@ package com.kuuzeeai.destila
 
 import android.content.ClipData
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.text.format.Formatter
 import android.widget.Toast
@@ -23,7 +22,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -62,20 +61,23 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun Tema(contenido: @Composable () -> Unit) {
     val oscuro = isSystemInDarkTheme()
-    val c = LocalContext.current
-    val colores = when {
-        Build.VERSION.SDK_INT >= 31 -> if (oscuro) dynamicDarkColorScheme(c) else dynamicLightColorScheme(c)
-        oscuro -> darkColorScheme()
-        else -> lightColorScheme()
-    }
-    val fondo = if (oscuro) Color(0xFF1E3A5F) else Color(0xFFD6E8FF)
-    val letra = if (oscuro) Color(0xFFD6E8FF) else Color(0xFF0B2545)
-    val azul = colores.copy(
-        primary = if (oscuro) Color(0xFFA8CBFF) else Color(0xFF2F6FB5),
-        primaryContainer = fondo, onPrimaryContainer = letra,
-        secondaryContainer = fondo, onSecondaryContainer = letra,
+    val fondo = if (oscuro) Color(0xFF1A1A1A) else Color.White
+    val letra = if (oscuro) Color(0xFFECECEC) else Color(0xFF1B1B1B)
+    val gris = if (oscuro) Color(0xFF262626) else Color(0xFFF3F5F8)
+    val azul = if (oscuro) Color(0xFFA8CBFF) else Color(0xFF2F6FB5)
+    val suave = if (oscuro) Color(0xFF1E3A5F) else Color(0xFFE3EFFF)
+    val sobreSuave = if (oscuro) Color(0xFFD6E8FF) else Color(0xFF0B2545)
+    val colores = (if (oscuro) darkColorScheme() else lightColorScheme()).copy(
+        primary = azul, onPrimary = if (oscuro) Color(0xFF0B2545) else Color.White,
+        primaryContainer = suave, onPrimaryContainer = sobreSuave,
+        secondaryContainer = suave, onSecondaryContainer = sobreSuave,
+        background = fondo, onBackground = letra, surface = fondo, onSurface = letra,
+        surfaceVariant = gris, onSurfaceVariant = if (oscuro) Color(0xFFB4B4B4) else Color(0xFF5F6670),
+        surfaceContainerLowest = fondo, surfaceContainerLow = gris, surfaceContainer = gris,
+        surfaceContainerHigh = gris, surfaceContainerHighest = gris,
+        outline = Color(0xFF8A919C), outlineVariant = if (oscuro) Color(0xFF3A3A3A) else Color(0xFFDDE1E7),
     )
-    MaterialExpressiveTheme(colorScheme = azul, motionScheme = MotionScheme.expressive(), content = contenido)
+    MaterialExpressiveTheme(colorScheme = colores, motionScheme = MotionScheme.expressive(), content = contenido)
 }
 
 @Composable
@@ -88,9 +90,7 @@ fun Pantalla(modelo: Modelo) {
         Resultado(estado, abrir, modelo::reiniciar)
         return
     }
-    Scaffold(topBar = {
-        LargeFlexibleTopAppBar(title = { Text("Destila") }, subtitle = { Text("Menos tokens, misma conversación") })
-    }) { margen ->
+    Scaffold { margen ->
         AnimatedContent(
             targetState = modelo.estado,
             transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.92f)) togetherWith fadeOut() },
@@ -99,7 +99,7 @@ fun Pantalla(modelo: Modelo) {
         ) { e ->
             when (e) {
                 Estado.Inicio -> Aviso(Fino.Gota, "Comparte un PDF, HTML o enlace de Claude", "Elegir archivo", abrir)
-                Estado.Cargando -> Box(Modifier.fillMaxSize(), Alignment.Center) { ContainedLoadingIndicator(Modifier.size(96.dp)) }
+                Estado.Cargando -> Leyendo("Convirtiendo…")
                 is Estado.Error -> Aviso(Fino.Error, e.mensaje, "Probar otro", abrir)
                 is Estado.Listo -> Unit
                 is Estado.Web -> Enlace(e.url, modelo::pagina)
@@ -111,11 +111,11 @@ fun Pantalla(modelo: Modelo) {
 @Composable
 private fun Aviso(icono: ImageVector, mensaje: String, boton: String, accion: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-        Surface(shape = MaterialShapes.Cookie9Sided.toShape(), color = MaterialTheme.colorScheme.primaryContainer) {
-            Icon(icono, null, Modifier.padding(40.dp).size(72.dp))
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+            Icon(icono, null, Modifier.padding(28.dp).size(48.dp), tint = MaterialTheme.colorScheme.primary)
         }
         Spacer(Modifier.height(24.dp))
-        Text(mensaje, style = MaterialTheme.typography.titleLargeEmphasized, textAlign = TextAlign.Center)
+        Text(mensaje, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
         Boton(Fino.Archivo, boton, accion)
     }
@@ -125,8 +125,8 @@ private fun Aviso(icono: ImageVector, mensaje: String, boton: String, accion: ()
 private fun Boton(icono: ImageVector, texto: String, accion: () -> Unit) {
     Button(onClick = accion, shapes = ButtonDefaults.shapes(),
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Icon(icono, null)
         Spacer(Modifier.width(8.dp))
         Text(texto, style = MaterialTheme.typography.titleMedium)
@@ -165,10 +165,8 @@ private fun Resultado(original: Estado.Listo, otro: () -> Unit, cerrar: () -> Un
                 .setPrimaryClip(ClipData.newPlainText(nombre, t))
         }.onFailure { Toast.makeText(c, "Muy largo para copiar", Toast.LENGTH_SHORT).show() }
     }
-    val oscuro = isSystemInDarkTheme()
-    Box(Modifier.fillMaxSize().background(if (oscuro) Color.Black else Color(0xFF9E9E9E)).statusBarsPadding().padding(top = 8.dp)) {
-        Surface(Modifier.fillMaxSize(), shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = if (oscuro) MaterialTheme.colorScheme.surface else Color.White) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding()) {
+        Surface(Modifier.fillMaxSize()) {
             Column(Modifier.navigationBarsPadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = cerrar) { Icon(Fino.Cerrar, "Cerrar") }
@@ -196,5 +194,16 @@ private fun Resultado(original: Estado.Listo, otro: () -> Unit, cerrar: () -> Un
                 Visor(r.texto, crudo, ::copiar, Modifier.weight(1f))
             }
         }
+    }
+}
+
+@Composable
+fun Leyendo(mensaje: String, extra: @Composable ColumnScope.() -> Unit = {}) {
+    Column(Modifier.fillMaxSize().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        ContainedLoadingIndicator(Modifier.size(96.dp))
+        Spacer(Modifier.height(24.dp))
+        Text(mensaje, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(24.dp))
+        extra()
     }
 }

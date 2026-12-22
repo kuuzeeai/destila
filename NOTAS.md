@@ -6,3 +6,4 @@ App Android: recibe PDF/HTML por Compartir y lo pasa a .md (menos tokens).
 - Estado: primera versión, sin probar.
 - 22 dic: build no arrancó (cuenta: pagos/límite de Actions en repo privado). Repo pasado a público (22 dic).
 - 22 dic: resultado como visor de Claude (Visor.kt: markdown, barra X/</>/copiar/guardar/más). Sin probar.
+- 22 dic: paleta fija blanco/azul (sin color dinámico), sin título, carga tapa la WebView. Sin probar.

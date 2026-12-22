@@ -7,9 +7,7 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 import org.json.JSONObject
@@ -82,6 +80,9 @@ fun Enlace(url: String, listo: (String) -> Unit) {
     var web by remember { mutableStateOf<WebView?>(null) }
     var hecho by remember(url) { mutableStateOf(false) }
     var ultimo by remember(url) { mutableStateOf("") }
+    var verPagina by remember(url) { mutableStateOf(false) }
+    var mensajes by remember(url) { mutableStateOf(0) }
+    LaunchedEffect(url) { delay(10_000); if (mensajes == 0) verPagina = true }
     fun entregar(html: String) {
         if (!hecho && html.isNotEmpty()) { hecho = true; listo(html) }
     }
@@ -96,12 +97,13 @@ fun Enlace(url: String, listo: (String) -> Unit) {
                 val html = o.optString("html")
                 iguales = if (o.optBoolean("fin") && html.isNotEmpty() && html == ultimo) iguales + 1 else 0
                 ultimo = html
+                mensajes = o.optInt("n")
+                if (mensajes > 0) verPagina = false
                 if (iguales >= 4) entregar(html)
             }
         }
     }
-    Column(Modifier.fillMaxSize()) {
-        LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+    Box(Modifier.fillMaxSize()) {
         AndroidView(
             factory = { c ->
                 WebView(c).apply {
@@ -115,12 +117,13 @@ fun Enlace(url: String, listo: (String) -> Unit) {
                     web = this
                 }
             },
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp),
+            modifier = Modifier.fillMaxSize(),
             onRelease = { web = null; it.destroy() },
         )
-        Button(onClick = { entregar(ultimo) }, enabled = ultimo.isNotEmpty(), shapes = ButtonDefaults.shapes(),
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).heightIn(min = 56.dp)) {
-            Text("Convertir ahora")
+        if (!verPagina) Surface(Modifier.fillMaxSize()) {
+            Leyendo(if (mensajes == 0) "Abriendo conversación…" else "Leyendo conversación · $mensajes mensajes") {
+                if (ultimo.isNotEmpty()) FilledTonalButton(onClick = { entregar(ultimo) }) { Text("Convertir ahora") }
+            }
         }
     }
 }
