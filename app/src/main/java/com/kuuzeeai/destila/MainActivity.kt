@@ -30,6 +30,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -143,7 +144,10 @@ private fun Resultado(r: Estado.Listo, otro: () -> Unit) {
                     Formatter.formatShortFileSize(c, r.texto.toByteArray().size.toLong()))
             }
         }
-        Card(Modifier.fillMaxWidth().weight(1f), shape = MaterialTheme.shapes.extraLarge) {
+        Card(Modifier.fillMaxWidth().weight(1f), shape = MaterialTheme.shapes.extraLarge,
+            colors = CardDefaults.cardColors(
+                containerColor = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.surfaceContainer else Color.White,
+                contentColor = MaterialTheme.colorScheme.onSurface)) {
             Text(r.texto.take(6000), Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                 style = MaterialTheme.typography.bodyMedium)
         }

@@ -12,23 +12,59 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
+import org.json.JSONObject
 import org.json.JSONTokener
 
 val ENLACE = Regex("https://claude\\.ai/share/[A-Za-z0-9-]+")
 
-// Devuelve los mensajes como HTML; con todo=true, la página entera.
-private fun guion(todo: Boolean) = """
-(function(todo){
-  var m = document.querySelectorAll('[data-testid="user-message"], .font-claude-response, .font-claude-message');
-  var h = '';
-  m.forEach(function(e){
-    if (e.parentElement.closest('.font-claude-response, .font-claude-message')) return;
-    var yo = e.getAttribute('data-testid') === 'user-message';
-    h += '<div><h3>' + (yo ? 'Tú' : 'Claude') + '</h3>' + e.innerHTML + '</div>';
+// Junta los turnos (tuyos y de Claude) mientras baja por la página.
+// Devuelve JSON {fin, n, html}. No depende de las clases de las respuestas.
+private val GUION = """
+(function(){
+  var st = window.__destila || (window.__destila = {t: [], arriba: false});
+  function salida(fin){
+    return JSON.stringify({fin: fin, n: st.t.length, html: st.t.map(function(x){ return x.h; }).join('')});
+  }
+  var u = document.querySelectorAll('[data-testid="user-message"]');
+  if (!u.length) return salida(false);
+  var c = u[0].parentElement;
+  if (u.length > 1) {
+    while (c && !c.contains(u[u.length - 1])) c = c.parentElement;
+  } else {
+    var n = u[0];
+    while (c && c !== document.body && !Array.prototype.some.call(c.children, function(h){
+      return h !== n && h.textContent.trim().length > 0; })) { n = c; c = c.parentElement; }
+  }
+  if (!c) return salida(false);
+  var s = c;
+  while (s && !(s.scrollHeight > s.clientHeight + 10 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
+  s = s || document.scrollingElement;
+  if (!st.arriba) { s.scrollTop = 0; st.arriba = true; return salida(false); }
+  var lote = [];
+  Array.prototype.forEach.call(c.children, function(e){
+    var texto = e.textContent.trim();
+    if (!texto) return;
+    var m = e.matches('[data-testid="user-message"]') ? e : e.querySelector('[data-testid="user-message"]');
+    var yo = !!m;
+    lote.push({k: (yo ? 'u' : 'c') + texto.slice(0, 120),
+      h: '<div><h3>' + (yo ? 'Tú' : 'Claude') + '</h3>' + (yo ? m : e).innerHTML + '</div>'});
   });
-  if (!h && todo) { var p = document.querySelector('main') || document.body; h = '<div>' + p.innerHTML + '</div>'; }
-  return h;
-})($todo)
+  var a = st.t;
+  function igual(i, j, k){ for (var x = 0; x < k; x++) if (a[i + x].k !== lote[j + x].k) return false; return true; }
+  var dentro = false;
+  for (var i = 0; i + lote.length <= a.length && !dentro; i++) dentro = igual(i, 0, lote.length);
+  if (!dentro) {
+    if (a.length && lote.length >= a.length && a[0].k === lote[0].k) st.t = lote;
+    else {
+      var k = Math.min(a.length, lote.length);
+      while (k > 0 && !igual(a.length - k, 0, k)) k--;
+      st.t = a.concat(lote.slice(k));
+    }
+  }
+  var fin = s.scrollTop + s.clientHeight >= s.scrollHeight - 5;
+  s.scrollTop += Math.max(200, s.clientHeight * 0.7);
+  return salida(fin);
+})()
 """.trimIndent()
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -36,24 +72,22 @@ private fun guion(todo: Boolean) = """
 fun Enlace(url: String, listo: (String) -> Unit) {
     var web by remember { mutableStateOf<WebView?>(null) }
     var hecho by remember(url) { mutableStateOf(false) }
-    fun leer(todo: Boolean, alLeer: (String) -> Unit) {
-        web?.evaluateJavascript(guion(todo)) { r ->
-            alLeer(runCatching { JSONTokener(r).nextValue() as String }.getOrDefault(""))
-        }
-    }
+    var ultimo by remember(url) { mutableStateOf("") }
     fun entregar(html: String) {
         if (!hecho && html.isNotEmpty()) { hecho = true; listo(html) }
     }
-    // Termina solo cuando los mensajes dejan de cambiar durante 3 s.
+    // Termina cuando llegó al final y no aparece nada nuevo durante 3 s.
     LaunchedEffect(url) {
-        var antes = ""
         var iguales = 0
         while (!hecho) {
-            delay(1000)
-            leer(false) { h ->
-                iguales = if (h.isNotEmpty() && h == antes) iguales + 1 else 0
-                antes = h
-                if (iguales >= 3) entregar(h)
+            delay(700)
+            web?.evaluateJavascript(GUION) { r ->
+                val o = runCatching { JSONObject(JSONTokener(r).nextValue() as String) }.getOrNull()
+                    ?: return@evaluateJavascript
+                val html = o.optString("html")
+                iguales = if (o.optBoolean("fin") && html.isNotEmpty() && html == ultimo) iguales + 1 else 0
+                ultimo = html
+                if (iguales >= 4) entregar(html)
             }
         }
     }
@@ -75,7 +109,7 @@ fun Enlace(url: String, listo: (String) -> Unit) {
             modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp),
             onRelease = { web = null; it.destroy() },
         )
-        Button(onClick = { leer(true, ::entregar) }, shapes = ButtonDefaults.shapes(),
+        Button(onClick = { entregar(ultimo) }, enabled = ultimo.isNotEmpty(), shapes = ButtonDefaults.shapes(),
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).heightIn(min = 56.dp)) {
             Text("Convertir ahora")
         }
