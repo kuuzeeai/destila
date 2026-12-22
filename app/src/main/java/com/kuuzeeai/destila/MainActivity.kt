@@ -22,6 +22,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.*
@@ -181,12 +182,14 @@ private fun Resultado(original: Estado.Listo, otro: () -> Unit, cerrar: () -> Un
                     IconButton(onClick = { guardar.launch(nombre) }) { Icon(Fino.Guardar, "Guardar") }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Fino.Mas, "Más") }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text("Compartir") }, leadingIcon = { Icon(Fino.Compartir, null) },
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.extraLarge,
+                            containerColor = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                            DropdownMenuItem(text = { Text("Compartir") }, leadingIcon = { Icon(Fino.Compartir, null, tint = MaterialTheme.colorScheme.primary) },
                                 onClick = { menu = false; compartir() })
                             DropdownMenuItem(text = { Text(if (compacto) "Quitar compactado" else "Compactar (−$menos %)") },
-                                leadingIcon = { Icon(Fino.Gota, null) }, onClick = { menu = false; compacto = !compacto })
-                            DropdownMenuItem(text = { Text("Otro archivo") }, leadingIcon = { Icon(Fino.Archivo, null) },
+                                leadingIcon = { Icon(Fino.Gota, null, tint = MaterialTheme.colorScheme.primary) }, onClick = { menu = false; compacto = !compacto })
+                            DropdownMenuItem(text = { Text("Otro archivo") }, leadingIcon = { Icon(Fino.Archivo, null, tint = MaterialTheme.colorScheme.primary) },
                                 onClick = { menu = false; otro() })
                         }
                     }
