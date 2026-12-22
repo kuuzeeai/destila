@@ -43,7 +43,7 @@ private val GUION = """
   var lote = [];
   function limpio(n){
     var x = n.cloneNode(true);
-    x.querySelectorAll('.sr-only, time, button').forEach(function(y){ y.remove(); });
+    x.querySelectorAll('.sr-only, time, button, [role="button"]').forEach(function(y){ y.remove(); });
     x.querySelectorAll('*').forEach(function(y){
       var t = y.textContent.trim();
       if (t.length < 60 && /[0-9]:[0-9][0-9] ?[ap][.] ?m[.]/.test(t) && /^(hoy|ayer|[0-9]{1,2} [a-z]{3})/i.test(t)) y.remove();
@@ -56,7 +56,7 @@ private val GUION = """
     var m = e.matches('[data-testid="user-message"]') ? e : e.querySelector('[data-testid="user-message"]');
     var yo = !!m;
     lote.push({k: (yo ? 'u' : 'c') + texto.slice(0, 120),
-      h: '<div><h3>' + (yo ? 'Tú' : 'Claude') + '</h3>' + limpio(yo ? m : e) + '</div>'});
+      h: '<div><p>' + (yo ? 'Tú:' : 'Claude:') + '</p>' + limpio(yo ? m : e) + '</div>'});
   });
   var a = st.t;
   function igual(i, j, k){ for (var x = 0; x < k; x++) if (a[i + x].k !== lote[j + x].k) return false; return true; }

@@ -15,6 +15,13 @@ fn limpiar(t: &str) -> String {
             vacias = 0;
             if l.contains(";base64,") { continue; }
         }
+        let mut l = l;
+        if !codigo {
+            // Líneas de proceso y marcas de título: solo gastan tokens.
+            if l.starts_with("Usó ") && l.chars().count() < 40 { continue; }
+            let sin = l.trim_start_matches('#');
+            if sin.len() < l.len() && sin.starts_with(' ') { l = sin.trim_start(); }
+        }
         out.push_str(l);
         out.push('\n');
     }
