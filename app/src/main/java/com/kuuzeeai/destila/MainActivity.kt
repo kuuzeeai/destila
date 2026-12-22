@@ -81,10 +81,11 @@ fun Pantalla(modelo: Modelo) {
             label = "estado",
         ) { e ->
             when (e) {
-                Estado.Inicio -> Aviso(Icons.Rounded.WaterDrop, "Comparte un PDF o HTML con Destila", "Elegir archivo", abrir)
+                Estado.Inicio -> Aviso(Icons.Rounded.WaterDrop, "Comparte un PDF, HTML o enlace de Claude", "Elegir archivo", abrir)
                 Estado.Cargando -> Box(Modifier.fillMaxSize(), Alignment.Center) { ContainedLoadingIndicator(Modifier.size(96.dp)) }
                 is Estado.Error -> Aviso(Icons.Rounded.ErrorOutline, e.mensaje, "Probar otro", abrir)
                 is Estado.Listo -> Resultado(e, abrir)
+                is Estado.Web -> Enlace(e.url, modelo::pagina)
             }
         }
     }

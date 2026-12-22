@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 sealed interface Estado {
     data object Inicio : Estado
     data object Cargando : Estado
+    data class Web(val url: String) : Estado
     data class Listo(val nombre: String, val texto: String, val original: Long) : Estado
     data class Error(val mensaje: String) : Estado
 }
@@ -35,9 +36,15 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
         if (uri != null) abrir(uri)
         else intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.let { t ->
-            procesar { "conversacion" to t.toString().toByteArray() }
+            val url = ENLACE.find(t)?.value
+            if (url != null) {
+                tarea?.cancel()
+                estado = Estado.Web(url)
+            } else procesar { "conversacion" to t.toString().toByteArray() }
         }
     }
+
+    fun pagina(html: String) = procesar { "conversacion" to html.toByteArray() }
 
     fun abrir(uri: Uri) = procesar {
         val cr = getApplication<Application>().contentResolver
