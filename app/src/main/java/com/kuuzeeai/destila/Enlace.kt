@@ -23,6 +23,13 @@ private val GUION = """
   function salida(fin){
     return JSON.stringify({fin: fin, n: st.t.length, html: st.t.map(function(x){ return x.h; }).join('')});
   }
+  // Abre los mensajes contraídos antes de copiarlos (un solo clic por botón).
+  var mas = /^(Mostrar más|Show more)/, abrio = false;
+  Array.prototype.forEach.call(document.querySelectorAll('button, [role="button"], a, span, div, p'), function(y){
+    if (y.__abierto || y.children.length > 1 || !mas.test(y.textContent.trim()) || y.textContent.trim().length > 12) return;
+    y.__abierto = true; y.click(); abrio = true;
+  });
+  if (abrio) return salida(false);
   var u = document.querySelectorAll('[data-testid="user-message"]');
   if (!u.length) return salida(false);
   var c = u[0].parentElement;
@@ -49,6 +56,9 @@ private val GUION = """
     Array.prototype.forEach.call(x.querySelectorAll('*'), function(y){
       var t = y.textContent.trim();
       if (t.length < 200 && proceso.test(t) && !y.closest('li, pre') && (t.slice(-1) !== '.' || t.indexOf('La respuesta') === 0)) y.remove();
+    });
+    Array.prototype.forEach.call(x.querySelectorAll('*'), function(y){
+      if (/^(Mensaje contraído|Mostrar más|Mostrar menos|Show more|Show less)$/.test(y.textContent.trim())) y.remove();
     });
     return x;
   }
