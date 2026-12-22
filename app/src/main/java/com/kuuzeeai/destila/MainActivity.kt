@@ -26,6 +26,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -123,7 +128,11 @@ private fun Boton(icono: ImageVector, texto: String, accion: () -> Unit) {
 }
 
 @Composable
-private fun Resultado(r: Estado.Listo, otro: () -> Unit) {
+private fun Resultado(original: Estado.Listo, otro: () -> Unit) {
+    var compacto by rememberSaveable { mutableStateOf(false) }
+    val corto = remember(original.texto) { Nativo.compactar(original.texto.toByteArray()) }
+    val r = if (compacto) original.copy(texto = corto) else original
+    val menos = if (original.texto.isEmpty()) 0 else 100 - corto.length * 100 / original.texto.length
     val c = LocalContext.current
     val nombre = r.nombre.replace(Regex("[^\\p{L}\\p{N} _-]"), "_").take(60).ifBlank { "conversacion" } + ".md"
     val guardar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
@@ -160,6 +169,9 @@ private fun Resultado(r: Estado.Listo, otro: () -> Unit) {
                 items(r.texto.split("\n\n")) { Text(it, style = MaterialTheme.typography.bodyMedium) }
             }
         }
+        FilterChip(selected = compacto, onClick = { compacto = !compacto },
+            label = { Text("Compactar (−$menos %)") },
+            modifier = Modifier.align(Alignment.CenterHorizontally))
         Boton(Fino.Compartir, "Compartir", ::compartir)
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.SpaceEvenly) {
             FilledTonalIconButton(onClick = {

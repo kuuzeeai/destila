@@ -1,3 +1,5 @@
+mod compactar;
+
 use jni::objects::{JByteArray, JClass};
 use jni::sys::jstring;
 use jni::JNIEnv;
@@ -58,5 +60,14 @@ pub extern "system" fn Java_com_kuuzeeai_destila_Nativo_convertir(
             .unwrap_or_else(|_| Err("No pude leer este archivo".into()))
     });
     let s = match r { Ok(t) => format!("0{t}"), Err(e) => format!("1{e}") };
+    env.new_string(s).map(|j| j.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_kuuzeeai_destila_Nativo_compactar(
+    mut env: JNIEnv, _c: JClass, datos: JByteArray,
+) -> jstring {
+    let t = env.convert_byte_array(&datos).unwrap_or_default();
+    let s = compactar::compactar(&String::from_utf8_lossy(&t));
     env.new_string(s).map(|j| j.into_raw()).unwrap_or(std::ptr::null_mut())
 }
