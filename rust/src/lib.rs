@@ -1,4 +1,5 @@
 mod compactar;
+mod pdf;
 
 use jni::objects::{JByteArray, JClass};
 use jni::sys::jstring;
@@ -40,7 +41,7 @@ fn limpiar(t: &str) -> String {
 
 fn convertir(b: &[u8]) -> Result<String, String> {
     let texto = if b.starts_with(b"%PDF") {
-        pdf_extract::extract_text_from_mem(b).map_err(|e| e.to_string())?
+        pdf::texto(b)?
     } else {
         let s = String::from_utf8_lossy(b);
         let inicio: String = s.chars().take(2000).collect::<String>().to_lowercase();
