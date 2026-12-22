@@ -38,36 +38,47 @@ private val GUION = """
   while (s && !(s.scrollHeight > s.clientHeight + 10 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
   s = s || document.scrollingElement;
   if (!st.arriba) { s.scrollTop = 0; st.arriba = true; return salida(false); }
-  var lote = [];
-  function limpio(n){
+  function copia(n){
     var x = n.cloneNode(true);
     x.querySelectorAll('.sr-only, time, button, [role="button"]').forEach(function(y){ y.remove(); });
     x.querySelectorAll('*').forEach(function(y){
       var t = y.textContent.trim();
       if (t.length < 60 && /[0-9]:[0-9][0-9] ?[ap][.] ?m[.]/.test(t) && /^(hoy|ayer|[0-9]{1,2} [a-z]{3})/i.test(t)) y.remove();
     });
-    return x.innerHTML;
+    return x;
   }
+  var lote = [];
   Array.prototype.forEach.call(c.children, function(e){
-    var texto = e.textContent.trim();
-    if (!texto) return;
     var m = e.matches('[data-testid="user-message"]') ? e : e.querySelector('[data-testid="user-message"]');
     var yo = !!m;
-    lote.push({k: (yo ? 'u' : 'c') + texto.slice(0, 120),
-      h: '<div><p>' + (yo ? 'Tú:' : 'Claude:') + '</p>' + limpio(yo ? m : e) + '</div>'});
+    var x = copia(yo ? m : e);
+    var texto = x.textContent.replace(/hace [0-9]+ [a-zí]+/g, '').replace(/\s+/g, '');
+    if (!texto) return;
+    lote.push({k: (yo ? 'u' : 'c') + texto.slice(0, 200),
+      h: '<div><p>' + (yo ? 'Tú:' : 'Claude:') + '</p>' + x.innerHTML + '</div>', n: texto.length});
   });
+  // Cada mensaje entra una sola vez, aunque la página lo vuelva a pintar.
   var a = st.t;
-  function igual(i, j, k){ for (var x = 0; x < k; x++) if (a[i + x].k !== lote[j + x].k) return false; return true; }
-  var dentro = false;
-  for (var i = 0; i + lote.length <= a.length && !dentro; i++) dentro = igual(i, 0, lote.length);
-  if (!dentro) {
-    if (a.length && lote.length >= a.length && a[0].k === lote[0].k) st.t = lote;
-    else {
-      var k = Math.min(a.length, lote.length);
-      while (k > 0 && !igual(a.length - k, 0, k)) k--;
-      st.t = a.concat(lote.slice(k));
-    }
+  function igual(p, q){
+    if (p.k === q.k) return true;
+    var m = Math.min(p.k.length, q.k.length);
+    return m > 20 && p.k.slice(0, m) === q.k.slice(0, m);
   }
+  function buscar(q, desde){
+    for (var i = desde; i < a.length; i++) if (igual(a[i], q)) return i;
+    return -1;
+  }
+  var pos = -1, antes = [];
+  lote.forEach(function(q){
+    var i = buscar(q, pos + 1);
+    if (i >= 0) {
+      if (antes.length) { Array.prototype.splice.apply(a, [i, 0].concat(antes)); i += antes.length; antes = []; }
+      if (q.n >= a[i].n) a[i] = q;
+      pos = i;
+    } else if (pos >= 0) a.splice(++pos, 0, q);
+    else antes.push(q);
+  });
+  st.t = a.concat(antes);
   var fin = s.scrollTop + s.clientHeight >= s.scrollHeight - 5;
   s.scrollTop += Math.max(200, s.clientHeight * 0.7);
   return salida(fin);
