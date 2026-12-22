@@ -5,3 +5,4 @@ App Android: recibe PDF/HTML por Compartir y lo pasa a .md (menos tokens).
 - Enlaces claude.ai/share: Enlace.kt los abre en WebView y extrae los mensajes . Extrae turnos haciendo scroll (arreglado 22 dic: solo salían mis mensajes), sin probar.
 - Estado: primera versión, sin probar.
 - 22 dic: build no arrancó (cuenta: pagos/límite de Actions en repo privado). Repo pasado a público (22 dic).
+- 22 dic: resultado como visor de Claude (Visor.kt: markdown, barra X/</>/copiar/guardar/más). Sin probar.

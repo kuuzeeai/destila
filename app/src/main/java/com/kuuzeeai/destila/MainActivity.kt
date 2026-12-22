@@ -22,8 +22,9 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -82,6 +83,11 @@ fun Pantalla(modelo: Modelo) {
     val elegir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(modelo::abrir) }
     val abrir = { elegir.launch(arrayOf("application/pdf", "text/*", "application/xhtml+xml")) }
     BackHandler(modelo.estado != Estado.Inicio) { modelo.reiniciar() }
+    val estado = modelo.estado
+    if (estado is Estado.Listo) {
+        Resultado(estado, abrir, modelo::reiniciar)
+        return
+    }
     Scaffold(topBar = {
         LargeFlexibleTopAppBar(title = { Text("Destila") }, subtitle = { Text("Menos tokens, misma conversación") })
     }) { margen ->
@@ -95,7 +101,7 @@ fun Pantalla(modelo: Modelo) {
                 Estado.Inicio -> Aviso(Fino.Gota, "Comparte un PDF, HTML o enlace de Claude", "Elegir archivo", abrir)
                 Estado.Cargando -> Box(Modifier.fillMaxSize(), Alignment.Center) { ContainedLoadingIndicator(Modifier.size(96.dp)) }
                 is Estado.Error -> Aviso(Fino.Error, e.mensaje, "Probar otro", abrir)
-                is Estado.Listo -> Resultado(e, abrir)
+                is Estado.Listo -> Unit
                 is Estado.Web -> Enlace(e.url, modelo::pagina)
             }
         }
@@ -128,7 +134,7 @@ private fun Boton(icono: ImageVector, texto: String, accion: () -> Unit) {
 }
 
 @Composable
-private fun Resultado(original: Estado.Listo, otro: () -> Unit) {
+private fun Resultado(original: Estado.Listo, otro: () -> Unit, cerrar: () -> Unit) {
     var compacto by rememberSaveable { mutableStateOf(false) }
     val corto = remember(original.texto) { Nativo.compactar(original.texto.toByteArray()) }
     val r = if (compacto) original.copy(texto = corto) else original
@@ -151,40 +157,43 @@ private fun Resultado(original: Estado.Listo, otro: () -> Unit) {
         envio.clipData = ClipData.newRawUri(nombre, uri)
         c.startActivity(Intent.createChooser(envio, "Compartir"))
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp)) {
-        Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-            Column(Modifier.padding(20.dp)) {
-                Text("≈ ${"%,d".format(r.texto.length / 4)} tokens",
-                    style = MaterialTheme.typography.headlineLargeEmphasized, fontWeight = FontWeight.Bold)
-                Text("$nombre · de ${Formatter.formatShortFileSize(c, r.original)} a " +
-                    Formatter.formatShortFileSize(c, r.texto.toByteArray().size.toLong()))
-            }
-        }
-        Card(Modifier.fillMaxWidth().weight(1f), shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(
-                containerColor = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.surfaceContainer else Color.White,
-                contentColor = MaterialTheme.colorScheme.onSurface)) {
-            LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(r.texto.split("\n\n")) { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            }
-        }
-        FilterChip(selected = compacto, onClick = { compacto = !compacto },
-            label = { Text("Compactar (−$menos %)") },
-            modifier = Modifier.align(Alignment.CenterHorizontally))
-        Boton(Fino.Compartir, "Compartir", ::compartir)
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.SpaceEvenly) {
-            FilledTonalIconButton(onClick = {
-                runCatching {
-                    c.getSystemService(android.content.ClipboardManager::class.java)
-                        .setPrimaryClip(ClipData.newPlainText(nombre, r.texto))
-                }.onFailure { Toast.makeText(c, "Muy largo para copiar", Toast.LENGTH_SHORT).show() }
-            }, shapes = IconButtonDefaults.shapes()) { Icon(Fino.Copiar, "Copiar") }
-            FilledTonalIconButton(onClick = { guardar.launch(nombre) }, shapes = IconButtonDefaults.shapes()) {
-                Icon(Fino.Guardar, "Guardar")
-            }
-            FilledTonalIconButton(onClick = otro, shapes = IconButtonDefaults.shapes()) {
-                Icon(Fino.Archivo, "Otro archivo")
+    var crudo by rememberSaveable { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    fun copiar(t: String) {
+        runCatching {
+            c.getSystemService(android.content.ClipboardManager::class.java)
+                .setPrimaryClip(ClipData.newPlainText(nombre, t))
+        }.onFailure { Toast.makeText(c, "Muy largo para copiar", Toast.LENGTH_SHORT).show() }
+    }
+    val oscuro = isSystemInDarkTheme()
+    Box(Modifier.fillMaxSize().background(if (oscuro) Color.Black else Color(0xFF9E9E9E)).statusBarsPadding().padding(top = 8.dp)) {
+        Surface(Modifier.fillMaxSize(), shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            color = if (oscuro) MaterialTheme.colorScheme.surface else Color.White) {
+            Column(Modifier.navigationBarsPadding()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = cerrar) { Icon(Fino.Cerrar, "Cerrar") }
+                    Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                        Text(nombre, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                        Text("≈ ${"%,d".format(r.texto.length / 4)} tokens · ${Formatter.formatShortFileSize(c, r.original)} → " +
+                            Formatter.formatShortFileSize(c, r.texto.toByteArray().size.toLong()),
+                            style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                    }
+                    IconToggleButton(checked = crudo, onCheckedChange = { crudo = it }) { Icon(Fino.Codigo, "Ver texto crudo") }
+                    IconButton(onClick = { copiar(r.texto) }) { Icon(Fino.Copiar, "Copiar") }
+                    IconButton(onClick = { guardar.launch(nombre) }) { Icon(Fino.Guardar, "Guardar") }
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Fino.Mas, "Más") }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text("Compartir") }, leadingIcon = { Icon(Fino.Compartir, null) },
+                                onClick = { menu = false; compartir() })
+                            DropdownMenuItem(text = { Text(if (compacto) "Quitar compactado" else "Compactar (−$menos %)") },
+                                leadingIcon = { Icon(Fino.Gota, null) }, onClick = { menu = false; compacto = !compacto })
+                            DropdownMenuItem(text = { Text("Otro archivo") }, leadingIcon = { Icon(Fino.Archivo, null) },
+                                onClick = { menu = false; otro() })
+                        }
+                    }
+                }
+                Visor(r.texto, crudo, ::copiar, Modifier.weight(1f))
             }
         }
     }
